@@ -229,19 +229,17 @@ const SENSORS = {
   },
 };
 
-// The files timestamp their rows with the buoy's own wall clock: at the time of
-// writing a file's HTTP Last-Modified is 08:10 UTC while its newest row reads
-// 09:45, so the rows are Europe/Madrid (UTC+2 in summer, +1 in winter), not UTC.
-// Taking them at face value puts every measurement an hour or two in the future,
-// so they are converted to the real instant here, at the only place timestamps
+// The files timestamp their rows with the buoy's own wall clock, which runs on
+// a FIXED UTC+2 - it was set in summer time and did not go back an hour with
+// Europe/Madrid on 25 Oct 2026: on 1 Dec 2026 at 08:05 UTC a file last
+// modified at 07:48 UTC ended at 09:20, impossible on a UTC+1 clock. Taking
+// the rows at face value puts every measurement two hours in the future, so
+// they are converted to the real instant here, at the only place timestamps
 // enter. Drop this if the logger is ever changed to write real UTC.
-const BUOY_TIMEZONE = 'Europe/Madrid';
+const BUOY_CLOCK_OFFSET_MS = 2 * 60 * 60 * 1000;
 
 function parseBuoyDate(wallClock) {
-  const asIfUTC = new Date(wallClock + 'Z');
-  const offset = new Date(asIfUTC.toLocaleString('en-US', { timeZone: 'UTC' }))
-    - new Date(asIfUTC.toLocaleString('en-US', { timeZone: BUOY_TIMEZONE }));
-  return new Date(asIfUTC.getTime() + offset);
+  return new Date(new Date(wallClock + 'Z').getTime() - BUOY_CLOCK_OFFSET_MS);
 }
 
 
